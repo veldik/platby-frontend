@@ -1,231 +1,108 @@
 <script>
-    import Title from '$lib/components/title.svelte';
-    import Icon from '$lib/components/icon.svelte';
-    import { copy } from 'svelte-copy';
-
-    import {
-        Table,
-        TableBody,
-        TableBodyCell,
-        TableBodyRow,
-        TableHead,
-        TableHeadCell,
-        Button,
-        Spinner,
-        Tooltip,
-        ButtonGroup,
-    } from 'flowbite-svelte';
-    import axios from 'axios';
-
     import { onMount } from 'svelte';
+    import Plus from '@lucide/svelte/icons/plus';
+    import Search from '@lucide/svelte/icons/search';
+    import PageHeader from '$lib/components/PageHeader.svelte';
+    import ListSkeleton from '$lib/components/ListSkeleton.svelte';
+    import ErrorState from '$lib/components/ErrorState.svelte';
+    import EmptyState from '$lib/components/EmptyState.svelte';
+    import StatusDot from '$lib/components/StatusDot.svelte';
+    import PayerFormSheet from '$lib/components/admin/PayerFormSheet.svelte';
+    import PayerDetailSheet from '$lib/components/admin/PayerDetailSheet.svelte';
+    import { get } from '$lib/api';
+    import { resource } from '$lib/load.svelte.js';
+    import { money, paymentState, plural } from '$lib/format';
 
-    import {
-        IconTrash,
-        IconEdit,
-        IconFileInvoice,
-        IconCheck,
-        IconX,
-        IconQuestionMark,
-        IconCash,
-    } from '@tabler/icons-svelte';
+    const payers = resource(async () => (await get('admin/payers')).data);
+    onMount(payers.load);
 
-    let openDetailsPayerCreditsModal = false;
-    let openEditPayerModal = false;
-    let openNewPayerModal = false;
-    let openDeletePayerModal = { opened: false, data: {} };
+    let query = $state('');
+    let newOpen = $state(false);
+    let detailOpen = $state(false);
+    let detailId = $state(null);
 
-    onMount(async () => {
-        await fetchData();
+    // Detail ukazuje vždy aktuální verzi platiče z načteného seznamu.
+    const detail = $derived(payers.data?.find((p) => p.id === detailId) ?? null);
+    const filtered = $derived.by(() => {
+        const list = [...(payers.data ?? [])].sort((a, b) =>
+            `${a.lastName} ${a.firstName}`.localeCompare(`${b.lastName} ${b.firstName}`, 'cs')
+        );
+        const q = query.trim().toLocaleLowerCase('cs');
+        return q
+            ? list.filter((p) => `${p.firstName} ${p.lastName} ${p.email}`.toLocaleLowerCase('cs').includes(q))
+            : list;
     });
 
-    let loadingPayers = true;
-    let dataPayerModal = {
-        id: 0,
-        firstName: '',
-        lastName: '',
-        email: '',
-    };
-    let payers = [];
-
-    async function fetchData() {
-        const response = await axios.get('admin/payers', {
-            withCredentials: true,
-        });
-
-        payers = response.data.data;
-        loadingPayers = false;
+    function openDetail(id) {
+        detailId = id;
+        detailOpen = true;
     }
-
-    let dataCredits = {};
-    let dataPayer = {};
-
-    async function fetchCredits(id) {
-        const response = await axios.get('admin/payers/' + id + '/credits', {
-            withCredentials: true,
-        });
-
-        dataPayer = id;
-        dataCredits = response.data.data;
-        openDetailsPayerCreditsModal = true;
-    }
-
-    import EditPayerModal from '$lib/components/modals/EditPayerModal.svelte';
-    import DeletePayerModal from '$lib/components/modals/DeletePayerModal.svelte';
-    import NewPayerModal from '$lib/components/modals/NewPayerModal.svelte';
-    import DetailsPayerCreditsModal from '$lib/components/modals/DetailsPayerCreditsModal.svelte';
-    import toast from 'svelte-french-toast';
 </script>
 
-<Title title="Správa platičů" />
+<PageHeader title="Platiči" subtitle={payers.data ? plural(payers.data.length, 'platič', 'platiči', 'platičů') : ''}>
+    {#snippet action()}
+        <button type="button" class="btn btn-primary" onclick={() => (newOpen = true)}>
+            <Plus size={18} strokeWidth={1.5} /> Nový
+        </button>
+    {/snippet}
+</PageHeader>
 
-<div class="p-4">
-    {#if loadingPayers}
-        <div class="mt-5 text-center">
-            <Spinner color="yellow" />
+{#if payers.loading && !payers.data}
+    <ListSkeleton />
+{:else if payers.error && !payers.data}
+    <ErrorState message={payers.error} onretry={payers.load} />
+{:else if payers.data?.length === 0}
+    <EmptyState title="Zatím žádní platiči" text="Přidej lidi, mezi které budeš dělit platby.">
+        <button type="button" class="btn btn-primary" onclick={() => (newOpen = true)}>Nový platič</button>
+    </EmptyState>
+{:else if payers.data}
+    {#if payers.data.length > 6}
+        <div class="relative mb-4">
+            <Search
+                size={16}
+                strokeWidth={1.5}
+                class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-3"
+            />
+            <input
+                class="input pl-9"
+                type="search"
+                placeholder="Hledat"
+                aria-label="Hledat platiče"
+                bind:value={query}
+            />
         </div>
-    {:else}
-        <div class="pb-4 text-center">
-            <Button
-                class="duration-200"
-                color="yellow"
-                on:click={() => {
-                    openNewPayerModal = true;
-                }}
-            >
-                Přidat platiče
-            </Button>
-        </div>
-        <Table shadow>
-            <TableHead>
-                <TableHeadCell>Jméno</TableHeadCell>
-                <TableHeadCell>Zaplaceno</TableHeadCell>
-                <TableHeadCell>Kredit</TableHeadCell>
-                <TableHeadCell>Akce</TableHeadCell>
-            </TableHead>
-            <TableBody class="divide-y">
-                {#each payers as payer}
-                    <TableBodyRow>
-                        <TableBodyCell class="font-bold">
-                            <span
-                                use:copy={payer.email}
-                                on:svelte-copy={(event) =>
-                                    toast.success(
-                                        `E-mailová adresa byla zkopírována.`
-                                    )}
-                            >
-                                {payer.firstName}
-                                {payer.lastName}
-                            </span>
-                            <Tooltip>
-                                {payer.email}
-                            </Tooltip>
-                        </TableBodyCell>
-                        <TableBodyCell>
-                            <div class="flex space-x-4">
-                                {#if payer.status.paid.records === payer.status.total.records}
-                                    <IconCheck
-                                        class="mr-1 rounded-md bg-green-200"
-                                    />
-                                {:else if payer.status.paid.records === 0}
-                                    <IconX class="mr-1 rounded-md bg-red-300" />
-                                {:else}
-                                    <IconQuestionMark
-                                        class="mr-1 rounded-md bg-orange-200"
-                                    />
-                                {/if}
-                                {new Intl.NumberFormat('cs-CZ', {
-                                    style: 'currency',
-                                    currency: 'CZK',
-                                    minimumFractionDigits: 0,
-                                }).format(payer.status.paid.amount)}
-                                z
-                                {new Intl.NumberFormat('cs-CZ', {
-                                    style: 'currency',
-                                    currency: 'CZK',
-                                    minimumFractionDigits: 0,
-                                }).format(payer.status.total.amount)}
-                            </div>
-                            <Tooltip
-                                placement="left"
-                                shadow="true"
-                                color={payer.status.paid.records ===
-                                payer.status.total.records
-                                    ? 'green'
-                                    : payer.status.paid.records === 0
-                                      ? 'red'
-                                      : 'yellow'}
-                            >
-                                {payer.status.paid.records} z {payer.status
-                                    .total.records}
-                            </Tooltip>
-                        </TableBodyCell>
-                        <TableBodyCell>
-                            {new Intl.NumberFormat('cs-CZ', {
-                                style: 'currency',
-                                currency: 'CZK',
-                                minimumFractionDigits: 0,
-                            }).format(payer.creditSum)}
-                        </TableBodyCell>
-                        <TableBodyCell>
-                            <ButtonGroup>
-                                <Button
-                                    color="green"
-                                    on:click={() => {
-                                        fetchCredits(payer.id);
-                                    }}
-                                >
-                                    <IconCash />
-                                </Button>
-                                <Tooltip>Zobrazit kredity platiče</Tooltip>
-                                <Button
-                                    color="yellow"
-                                    on:click={() => {
-                                        dataPayerModal = payer;
-                                        openEditPayerModal = true;
-                                    }}
-                                >
-                                    <IconEdit />
-                                </Button>
-                                <Tooltip>Upravit platiče</Tooltip>
-                                <Button
-                                    color="red"
-                                    on:click={() =>
-                                        (openDeletePayerModal = {
-                                            opened: true,
-                                            data: payer,
-                                        })}
-                                >
-                                    <IconTrash />
-                                </Button>
-                                <Tooltip>Smazat platiče</Tooltip>
-                            </ButtonGroup>
-                        </TableBodyCell>
-                    </TableBodyRow>
-                {/each}
-            </TableBody>
-        </Table>
     {/if}
-</div>
+    <ul class="card list overflow-hidden" data-testid="payers-list">
+        {#each filtered as p (p.id)}
+            {@const state = paymentState(p.status)}
+            <li>
+                <button
+                    type="button"
+                    class="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-raised"
+                    onclick={() => openDetail(p.id)}
+                >
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-medium">{p.firstName} {p.lastName}</p>
+                        <p class="mt-0.5 flex items-center gap-2 text-[13px] text-text-3">
+                            <StatusDot {state} />
+                            <span class="num truncate">
+                                {#if state === 'empty'}Žádné platby{:else if p.status.unpaid.amount > 0}Dluží {money(
+                                        p.status.unpaid.amount
+                                    )}{:else}Vše zaplaceno{/if}
+                            </span>
+                        </p>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <p class="num">{money(p.creditSum)}</p>
+                        <p class="mt-0.5 text-[13px] text-text-3">kredit</p>
+                    </div>
+                </button>
+            </li>
+        {:else}
+            <li class="px-4 py-6 text-center text-sm text-text-3">Nikdo neodpovídá hledání</li>
+        {/each}
+    </ul>
+{/if}
 
-<DetailsPayerCreditsModal
-    bind:open={openDetailsPayerCreditsModal}
-    bind:data={dataCredits}
-    bind:payer={dataPayer}
-    refresh={fetchData}
-/>
-<NewPayerModal
-    bind:open={openNewPayerModal}
-    refresh={fetchData}
-    bind:loading={loadingPayers}
-/>
-<EditPayerModal
-    bind:open={openEditPayerModal}
-    bind:data={dataPayerModal}
-    refresh={fetchData}
-    bind:loading={loadingPayers}
-/>
-<DeletePayerModal
-    bind:modaldata={openDeletePayerModal}
-    refresh={fetchData}
-    bind:loading={loadingPayers}
-/>
+<PayerFormSheet bind:open={newOpen} onsaved={payers.refresh} />
+<PayerDetailSheet bind:open={detailOpen} payer={detail} onchange={payers.refresh} />

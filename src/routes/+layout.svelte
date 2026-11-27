@@ -1,11 +1,9 @@
 <script>
-    import '$lib/app.css';
-    import '$lib/interceptors/axios';
-    import Title from '$lib/components/title.svelte';
-    import { Toaster } from 'svelte-french-toast';
+    import '../app.css';
+    import Toaster from '$lib/components/Toaster.svelte';
+
+    let { children } = $props();
 </script>
 
-<Title title="Stránka" />
-
-<slot />
+{@render children()}
 <Toaster />

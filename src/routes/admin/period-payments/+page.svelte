@@ -1,206 +1,71 @@
 <script>
-    import Title from '$lib/components/title.svelte';
-    import {
-        Table,
-        TableBody,
-        TableBodyCell,
-        TableBodyRow,
-        TableHead,
-        TableHeadCell,
-        Button,
-        Spinner,
-        Tooltip,
-        ButtonGroup,
-    } from 'flowbite-svelte';
-    import axios from 'axios';
-    import dayjs from 'dayjs';
-    import relativeTime from 'dayjs/plugin/relativeTime';
-    import 'dayjs/locale/cs';
-
-    onMount(() => {
-        fetchData();
-    });
-
     import { onMount } from 'svelte';
+    import Plus from '@lucide/svelte/icons/plus';
+    import PageHeader from '$lib/components/PageHeader.svelte';
+    import ListSkeleton from '$lib/components/ListSkeleton.svelte';
+    import ErrorState from '$lib/components/ErrorState.svelte';
+    import EmptyState from '$lib/components/EmptyState.svelte';
+    import NewPeriodPaymentSheet from '$lib/components/admin/NewPeriodPaymentSheet.svelte';
+    import PeriodPaymentDetailSheet from '$lib/components/admin/PeriodPaymentDetailSheet.svelte';
+    import { get } from '$lib/api';
+    import { resource } from '$lib/load.svelte.js';
+    import { dateTime, describeCron, relative } from '$lib/format';
 
-    import { IconFileInvoice, IconTrash } from '@tabler/icons-svelte';
+    const list = resource(async () => (await get('admin/period-payments')).data);
+    onMount(list.load);
 
-    let openNewPeriodPaymentModal = false;
-    let openDeletePeriodPaymentModal = false;
-    let openDetailsPeriodPaymentModal = false;
+    const sorted = $derived([...(list.data ?? [])].sort((a, b) => (a.nextRun ?? Infinity) - (b.nextRun ?? Infinity)));
 
-    let dataPeriodPaymentModal = {};
-    let data = {
-        title: '',
-    };
-
-    let loadingPayments = true;
-    let loadingPayers = true;
-
-    let pagesinfo = {};
-
-    let periodPayments = [];
-    let payers = [];
-
-    dayjs.locale('cs');
-    dayjs.extend(relativeTime);
-
-    async function fetchData(url = 'admin/period-payments') {
-        loadingPayments = true;
-        const response = await axios.get(url, { withCredentials: true });
-
-        periodPayments = response.data.data;
-        pagesinfo = response.data.links;
-        loadingPayments = false;
-    }
-
-    async function fetchPeriodPaymentData(id) {
-        const response = await axios.get(`admin/period-payments/${id}`, {
-            withCredentials: true,
-        });
-        data = response.data.data;
-        openDetailsPeriodPaymentModal = true;
-    }
-
-    async function fetchPayers() {
-        const response = await axios.get('admin/payers', {
-            withCredentials: true,
-        });
-
-        payers = response.data.data;
-        openNewPeriodPaymentModal = true;
-    }
-
-    import DeletePeriodPaymentModal from '$lib/components/modals/DeletePeriodPaymentModal.svelte';
-    import NewPeriodPayementModal from '$lib/components/modals/NewPeriodPayementModal.svelte';
-    import DetailsPeriodPaymentModal from '$lib/components/modals/DetailsPeriodPaymentModal.svelte';
+    let newOpen = $state(false);
+    let detailOpen = $state(false);
+    let detailId = $state(null);
 </script>
 
-<Title title="Správa plateb" />
+<PageHeader title="Pravidelné platby">
+    {#snippet action()}
+        <button type="button" class="btn btn-primary" onclick={() => (newOpen = true)}>
+            <Plus size={18} strokeWidth={1.5} /> Nová
+        </button>
+    {/snippet}
+</PageHeader>
 
-<div class="p-4">
-    {#if loadingPayments}
-        <div class="mt-5 text-center">
-            <Spinner color="yellow" />
-        </div>
-    {:else}
-        <div class="pb-4 text-center">
-            <Button
-                class="duration-200"
-                color="yellow"
-                on:click={() => {
-                    payers = fetchPayers();
-                }}
-            >
-                Vytvořit pravidelnou platbu
-            </Button>
-        </div>
+{#if list.loading && !list.data}
+    <ListSkeleton rows={3} />
+{:else if list.error && !list.data}
+    <ErrorState message={list.error} onretry={list.load} />
+{:else if list.data?.length === 0}
+    <EmptyState title="Žádné pravidelné platby" text="Třeba předplatné, které se každý měsíc dělí mezi stejné lidi.">
+        <button type="button" class="btn btn-primary" onclick={() => (newOpen = true)}>Nová pravidelná platba</button>
+    </EmptyState>
+{:else if list.data}
+    <ul class="card list overflow-hidden" data-testid="period-list">
+        {#each sorted as pp (pp.id)}
+            <li>
+                <button
+                    type="button"
+                    class="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-raised"
+                    onclick={() => {
+                        detailId = pp.id;
+                        detailOpen = true;
+                    }}
+                >
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-medium">{pp.title}</p>
+                        <p class="mt-0.5 truncate text-[13px] text-text-3">
+                            {describeCron(pp.cronExpression) ?? pp.cronExpression}
+                        </p>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <p class="text-[15px]" title={dateTime(pp.nextRun)}>
+                            {pp.nextRun ? relative(pp.nextRun) : '–'}
+                        </p>
+                        <p class="mt-0.5 text-[13px] text-text-3">další</p>
+                    </div>
+                </button>
+            </li>
+        {/each}
+    </ul>
+{/if}
 
-        <Table shadow>
-            <TableHead>
-                <TableHeadCell>Název</TableHeadCell>
-                <TableHeadCell>Cron</TableHeadCell>
-                <TableHeadCell>Další</TableHeadCell>
-                <TableHeadCell>Akce</TableHeadCell>
-            </TableHead>
-            <TableBody class="divide-y">
-                {#each periodPayments as periodPayment}
-                    <TableBodyRow>
-                        <TableBodyCell class="font-bold">
-                            <span>
-                                {periodPayment.title}
-                            </span>
-                            {#if periodPayment.description}
-                                <Tooltip>
-                                    {periodPayment.description}
-                                </Tooltip>
-                            {/if}
-                        </TableBodyCell>
-
-                        <TableBodyCell>
-                            <div class="flex space-x-4">
-                                <span>
-                                    {periodPayment.cronExpression}
-                                </span>
-                                <Tooltip>
-                                    {#if periodPayment.lastRun == null}
-                                        <span class="text-red-500">
-                                            Nikdy nebyla spuštěna
-                                        </span>
-                                    {:else}
-                                        {new Intl.DateTimeFormat('cs-CZ', {
-                                            year: 'numeric',
-                                            month: 'numeric',
-                                            day: 'numeric',
-                                            hour: 'numeric',
-                                            minute: 'numeric',
-                                            second: 'numeric',
-                                        }).format(
-                                            new Date(
-                                                periodPayment.lastRun * 1000
-                                            )
-                                        )}
-                                    {/if}
-                                </Tooltip>
-                            </div>
-                        </TableBodyCell>
-
-                        <TableBodyCell>
-                            <span>
-                                {dayjs(periodPayment.nextRun * 1000).fromNow()}
-                            </span>
-                            <Tooltip>
-                                {new Intl.DateTimeFormat('cs-CZ', {
-                                    year: 'numeric',
-                                    month: 'numeric',
-                                    day: 'numeric',
-                                    hour: 'numeric',
-                                    minute: 'numeric',
-                                    second: 'numeric',
-                                }).format(
-                                    new Date(periodPayment.nextRun * 1000)
-                                )}
-                            </Tooltip>
-                        </TableBodyCell>
-
-                        <TableBodyCell>
-                            <ButtonGroup>
-                                <Button
-                                    color="yellow"
-                                    on:click={() => {
-                                        data = fetchPeriodPaymentData(
-                                            periodPayment.id
-                                        );
-                                    }}
-                                >
-                                    <IconFileInvoice />
-                                </Button>
-                                <Button
-                                    color="red"
-                                    on:click={() => {
-                                        dataPeriodPaymentModal = periodPayment;
-                                        openDeletePeriodPaymentModal = true;
-                                    }}
-                                >
-                                    <IconTrash />
-                                </Button>
-                            </ButtonGroup>
-                        </TableBodyCell>
-                    </TableBodyRow>
-                {/each}
-            </TableBody>
-        </Table>
-    {/if}
-</div>
-
-<NewPeriodPayementModal
-    bind:open={openNewPeriodPaymentModal}
-    refresh={fetchData}
-/>
-<DetailsPeriodPaymentModal bind:open={openDetailsPeriodPaymentModal} {data} />
-<DeletePeriodPaymentModal
-    bind:open={openDeletePeriodPaymentModal}
-    data={dataPeriodPaymentModal}
-    refresh={fetchData}
-    bind:loading={loadingPayers}
-/>
+<NewPeriodPaymentSheet bind:open={newOpen} oncreated={list.refresh} />
+<PeriodPaymentDetailSheet bind:open={detailOpen} periodId={detailId} onchange={list.refresh} />

@@ -1,118 +1,116 @@
 <script>
-    import Title from '$lib/components/title.svelte';
-    import {
-        Table,
-        TableBody,
-        TableBodyCell,
-        TableBodyRow,
-        TableHead,
-        TableHeadCell,
-        Button,
-        Spinner,
-        Tooltip,
-        ButtonGroup,
-        Popover,
-    } from 'flowbite-svelte';
-    import axios from 'axios';
-
     import { onMount } from 'svelte';
-    import { IconCash, IconSeparator } from '@tabler/icons-svelte';
+    import Plus from '@lucide/svelte/icons/plus';
+    import PageHeader from '$lib/components/PageHeader.svelte';
+    import ListSkeleton from '$lib/components/ListSkeleton.svelte';
+    import ErrorState from '$lib/components/ErrorState.svelte';
+    import Sheet from '$lib/components/Sheet.svelte';
+    import PaymentQR from '$lib/components/PaymentQR.svelte';
+    import AmountInput from '$lib/components/AmountInput.svelte';
+    import { get } from '$lib/api';
+    import { resource } from '$lib/load.svelte.js';
+    import { date, money, parseAmount } from '$lib/format';
 
-    onMount(async () => {
-        await fetchData();
+    const data = resource(async () => {
+        const [credits, me] = await Promise.all([get('payer/credits'), get('payer')]);
+        return { credits: credits.data, balance: me.data.creditSum };
     });
+    onMount(data.load);
 
-    let loadingCredits = true;
-    let creditRecords = [];
-    let creditQrCode = '';
-    let creditAmount = 0;
+    let topUpOpen = $state(false);
+    let topUpAmount = $state('');
+    let qr = $state(null);
+    let qrError = $state('');
+    let qrTimer;
 
-    async function fetchData() {
-        const response = await axios.get('payer/credits', {
-            withCredentials: true,
-        });
-        const payerResponse = await axios.get('payer', {
-            withCredentials: true,
-        });
-        const creditQrCodeResponse = await axios.get('payer/add-credits', {
-            withCredentials: true,
-        });
-
-        creditQrCode = creditQrCodeResponse.data.data;
-        creditAmount = payerResponse.data.data.creditSum;
-        creditRecords = response.data.data;
-        loadingCredits = false;
+    // QR kód se přegeneruje s částkou, ať ji banka předvyplní.
+    async function loadQr(amount) {
+        qrError = '';
+        try {
+            qr = (await get('payer/add-credits', amount ? { amount } : undefined)).data;
+        } catch (e) {
+            qrError = e.message;
+        }
     }
 
-    let placement = 'bottom';
+    function openTopUp() {
+        topUpAmount = '';
+        qr = null;
+        topUpOpen = true;
+        loadQr(null);
+    }
+
+    function onAmount() {
+        clearTimeout(qrTimer);
+        const value = parseAmount(topUpAmount);
+        qrTimer = setTimeout(() => loadQr(value != null && value > 0 ? value : null), 400);
+    }
 </script>
 
-<Title title="Správa kreditů" />
+<PageHeader title="Kredit">
+    {#snippet action()}
+        <button type="button" class="btn btn-primary" onclick={openTopUp}>
+            <Plus size={18} strokeWidth={1.5} /> Dobít
+        </button>
+    {/snippet}
+</PageHeader>
 
-<div class="p-4">
-    {#if loadingCredits}
-        <div class="mt-5 text-center">
-            <Spinner color="yellow" />
-        </div>
+{#if data.loading && !data.data}
+    <ListSkeleton rows={4} />
+{:else if data.error && !data.data}
+    <ErrorState message={data.error} onretry={data.load} />
+{:else if data.data}
+    <section class="card mb-8 p-5">
+        <p class="text-sm text-text-2">Zůstatek</p>
+        <p
+            class="num mt-1 text-[32px] leading-[38px] font-medium tracking-[-0.01em] {data.data.balance < 0
+                ? 'text-neg'
+                : ''}"
+            data-testid="balance"
+        >
+            {money(data.data.balance)}
+        </p>
+        <p class="mt-1 text-sm text-text-3">Kreditem zaplatíš platbu jedním klepnutím</p>
+    </section>
+
+    <h2 class="mb-2 px-1 text-sm font-medium text-text-2">Pohyby</h2>
+    {#if data.data.credits.length === 0}
+        <div class="card px-5 py-8 text-center text-sm text-text-3">Zatím žádné pohyby</div>
     {:else}
-        <div class="mb-4 text-center">
-            <button
-                id="pay"
-                class="rounded-md bg-amber-200 px-3 py-2 text-sm font-medium text-black duration-200 hover:bg-amber-300">
-                Přidat kredit</button>
-            <Popover
-                {placement}
-                class="w-64 text-sm font-light"
-                title="Zaplatit"
-                triggeredBy="#pay"
-                trigger="click">
-                <div class="flex flex-col items-center">
-                    <img src={creditQrCode.qrcode} alt="QR kód" />
-                    <p class="text-center">
-                        Číslo účtu <b>{creditQrCode.accountNumber}</b> <br />
-                        Variabilní symbol <b>{creditQrCode.variableSymbol}</b>
-                        <br />
-                        Specifický symbol <b>{creditQrCode.specificSymbol}</b>
-                        <br />
-                    </p>
-                </div>
-            </Popover>
-            <IconCash class="ml-2 inline-block" />
-            <span class={creditAmount < 0 ? 'text-red-500' : ''}>
-                {new Intl.NumberFormat('cs-CZ', {
-                    style: 'currency',
-                    currency: 'CZK',
-                }).format(creditAmount)}
-            </span>
-        </div>
-
-        <Table shadow>
-            <TableHead>
-                <TableHeadCell>Název</TableHeadCell>
-                <TableHeadCell class="text-right">Částka</TableHeadCell>
-            </TableHead>
-            <TableBody class="divide-y">
-                {#each creditRecords as creditRecord}
-                    <TableBodyRow>
-                        <TableBodyCell class="font-bold">
-                            <span>
-                                {creditRecord.description}
-                            </span>
-                        </TableBodyCell>
-                        <TableBodyCell class="text-right">
-                            <span
-                                class={creditRecord.amount < 0
-                                    ? 'text-red-500'
-                                    : ''}>
-                                {new Intl.NumberFormat('cs-CZ', {
-                                    style: 'currency',
-                                    currency: 'CZK',
-                                }).format(creditRecord.amount)}
-                            </span>
-                        </TableBodyCell>
-                    </TableBodyRow>
-                {/each}
-            </TableBody>
-        </Table>
+        <ul class="card list" data-testid="credit-list">
+            {#each data.data.credits as c (c.id)}
+                <li class="flex min-h-16 items-center gap-3 px-4 py-3">
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate">{c.description}</p>
+                        {#if c.createdAt}<p class="mt-0.5 text-[13px] text-text-3">{date(c.createdAt)}</p>{/if}
+                    </div>
+                    <span class="num shrink-0 {Number(c.amount) < 0 ? 'text-text-2' : 'text-accent-ink'}">
+                        {Number(c.amount) > 0 ? '+' : ''}{money(c.amount)}
+                    </span>
+                </li>
+            {/each}
+        </ul>
     {/if}
-</div>
+{/if}
+
+<Sheet
+    bind:open={topUpOpen}
+    title="Dobít kredit"
+    description="Pošli libovolnou částku na účet, kredit se připíše po spárování platby"
+>
+    <div class="mb-5">
+        <label class="label" for="topup-amount">Částka</label>
+        <AmountInput id="topup-amount" bind:value={topUpAmount} placeholder="Nepovinné" oninput={onAmount} />
+    </div>
+    {#if qrError}
+        <p class="text-neg" role="alert">{qrError}</p>
+    {:else if qr}
+        <PaymentQR data={qr} />
+    {:else}
+        <div
+            class="mx-auto aspect-square w-full max-w-[248px] rounded-2xl bg-raised"
+            aria-busy="true"
+            aria-label="Načítám QR kód"
+        ></div>
+    {/if}
+</Sheet>

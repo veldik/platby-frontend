@@ -1,5 +1,8 @@
 {
-    "plugins": ["prettier-plugin-svelte", "prettier-plugin-tailwindcss"],
+    "plugins": [
+        "prettier-plugin-svelte",
+        "prettier-plugin-tailwindcss"
+    ],
     "overrides": [
         {
             "files": "*.svelte",
@@ -8,10 +11,10 @@
             }
         }
     ],
-    "svelteBracketNewLine": false,
-    "svelteStrictMode": false,
     "trailingComma": "es5",
     "tabWidth": 4,
     "semi": true,
-    "singleQuote": true
+    "singleQuote": true,
+    "tailwindStylesheet": "./src/app.css",
+    "printWidth": 120
 }

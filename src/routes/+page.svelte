@@ -1,137 +1,78 @@
 <script>
-    import Title from '$lib/components/title.svelte';
-
-    import axios from 'axios';
-    import Cookies from 'js-cookie';
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
+    import AuthLayout from '$lib/components/auth/AuthLayout.svelte';
+    import FormMessage from '$lib/components/auth/FormMessage.svelte';
+    import { api, setToken } from '$lib/api';
+    import { homeFor, redirectIfSignedIn } from '$lib/session';
 
-    let email = '',
-        password = '',
-        errorMessage = '';
+    let email = $state('');
+    let password = $state('');
+    let error = $state('');
+    let busy = $state(false);
 
-    onMount(async () => {
-        if (Cookies.get('token')) {
-            const response = await axios.get('user', { withCredentials: true });
+    onMount(redirectIfSignedIn);
 
-            if (response.status === 200) {
-                console.log(response.data);
-                if (response.data.role === 'admin') {
-                    goto('/admin');
-                } else if (response.data.role === 'user') {
-                    goto('/user');
-                }
-            }
+    async function submit(event) {
+        event.preventDefault();
+        error = '';
+        busy = true;
+        try {
+            const res = await api('login', { method: 'POST', body: { email, password }, auth: false });
+            setToken(res.token);
+            await goto(homeFor(res.user?.role), { replaceState: true });
+        } catch (e) {
+            error =
+                e.status === 401
+                    ? 'Nesprávný e-mail nebo heslo.'
+                    : e.status === 422
+                      ? 'Zadej platný e-mail a heslo.'
+                      : e.message;
+        } finally {
+            busy = false;
         }
-    });
-
-    $: submit = async () => {
-        axios
-            .post(
-                `login`,
-                {
-                    email,
-                    password,
-                },
-                { withCredentials: true }
-            )
-            .then((response) => {
-                if (response.status === 200) {
-                    Cookies.set('token', response.data.token, { expires: 365 });
-
-                    axios.defaults.headers.common['Authorization'] =
-                        `Bearer ${response.data.token}`;
-
-                    if (response.data.user.role === 'admin') {
-                        goto('/admin');
-                    } else if (response.data.user.role === 'user') {
-                        goto('/user');
-                    }
-                } else if (response.request.status === 401) {
-                    errorMessage =
-                        'Nesprávné přihlašovací údaje. Zkuste to znovu nebo heslo resetujte kliknutím na tlačítko pro obnovu hesla.';
-                } else {
-                    errorMessage = 'Něco se pokazilo. Zkus to za chvíli znovu.';
-                }
-            })
-            .catch((error) => {
-                console.log(error);
-            });
-    };
+    }
 </script>
 
-<Title title="Domů" />
-
-<main
-    class="flex min-h-screen flex-col items-center justify-between p-8 md:p-16 lg:p-32">
-    <div class="flex flex-col items-center justify-center">
-        <div class="container">
-            <img
-                class="mx-auto h-24 w-auto"
-                src="/images/logo/logo-white.png"
-                alt="Veldovo platby" />
+<AuthLayout title="Přihlášení">
+    <form class="space-y-5" onsubmit={submit} novalidate>
+        <div>
+            <label class="label" for="email">E-mail</label>
+            <input
+                class="input"
+                id="email"
+                type="email"
+                autocomplete="username"
+                inputmode="email"
+                autocapitalize="off"
+                spellcheck="false"
+                required
+                bind:value={email}
+            />
         </div>
-    </div>
-    <div class="w-full sm:w-96">
-        <form on:submit|preventDefault={submit} class="flex flex-col">
-            <div class="flex flex-col pb-2">
-                <label for="email" class="text-dark font-bold">E-mail</label>
-                <input
-                    bind:value={email}
-                    type="email"
-                    name="email"
-                    id="email"
-                    class="input rounded focus:border-green-400 focus:ring-green-400"
-                    placeholder="E-mail"
-                    required
-                    autocomplete="username" />
+        <div>
+            <div class="mb-2 flex items-baseline justify-between">
+                <label class="label mb-0" for="password">Heslo</label>
+                <a href="/auth/forgot-password" class="text-sm text-text-2 hover:text-text">Zapomenuté heslo</a>
             </div>
-            <div class="flex flex-col">
-                <label for="password" class="text-dark font-bold">Heslo</label>
-                <input
-                    bind:value={password}
-                    type="password"
-                    name="password"
-                    id="password"
-                    class="input rounded focus:border-green-400 focus:ring-green-400"
-                    placeholder="Heslo"
-                    required
-                    autocomplete="current-password" />
-            </div>
-            <div class="pb-2 text-sm text-gray-500 hover:underline">
-                <a href="/auth/forgot-password">
-                    registrovat se / obnovit heslo
-                </a>
-            </div>
-
-            {#if errorMessage}
-                <div class="pb-2 text-sm text-red-500">
-                    {errorMessage}
-                </div>
-            {/if}
-
-            <div class="flex flex-col items-center justify-center">
-                <button
-                    type="submit"
-                    class="transform rounded bg-black px-3 py-2 text-white duration-200 hover:bg-gray-900"
-                    >Přihlásit se
-                </button>
-            </div>
-        </form>
-    </div>
-    <div class="flex flex-col items-center justify-center">
-        <p>
-            Vytvořil <a
-                href="https://thevelda.eu"
-                target="_blank"
-                class="text-dark font-bold hover:underline">Jakub Velička</a>
-        </p>
-        <p class="text-center">
-            Projekt je open-source dostupný na <a
-                href="https://github.com/veldik/platby"
-                target="_blank"
-                class="hover:underline">Githubu</a
-            >.
-        </p>
-    </div>
-</main>
+            <input
+                class="input"
+                id="password"
+                type="password"
+                autocomplete="current-password"
+                required
+                bind:value={password}
+            />
+        </div>
+        {#if error}<FormMessage>{error}</FormMessage>{/if}
+        <button class="btn btn-primary w-full" type="submit" disabled={busy || !email || !password}>
+            {busy ? 'Přihlašuji…' : 'Přihlásit se'}
+        </button>
+    </form>
+    <p class="mt-6 text-sm text-text-2">
+        Jsi v seznamu platičů a ještě nemáš heslo?
+        <a href="/auth/forgot-password" class="font-medium text-accent-ink underline-offset-4 hover:underline">
+            Nastav si ho
+        </a>
+    </p>
+</AuthLayout>

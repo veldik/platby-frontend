@@ -1,241 +1,131 @@
 <script>
-    import Title from '$lib/components/title.svelte';
-    import {
-        Table,
-        TableBody,
-        TableBodyCell,
-        TableBodyRow,
-        TableHead,
-        TableHeadCell,
-        Button,
-        Spinner,
-        Tooltip,
-        ButtonGroup,
-        Pagination,
-        ArrowKeyLeft,
-        ArrowKeyRight,
-    } from 'flowbite-svelte';
-    import axios from 'axios';
-
-    // svelte get active url
-
-    let pages = [
-        { name: 6, href: '/components/pagination?page=6' },
-        { name: 7, href: '/components/pagination?page=7' },
-        { name: 8, href: '/components/pagination?page=8' },
-        { name: 9, href: '/components/pagination?page=9' },
-        { name: 10, href: '/components/pagination?page=10' },
-    ];
-
-    onMount(() => {
-        fetchData();
-    });
-
-    const previous = () => {
-        fetchData(pagesinfo.prev);
-    };
-    const next = () => {
-        console.log(pagesinfo.next);
-        fetchData(pagesinfo.next);
-    };
-
     import { onMount } from 'svelte';
+    import Plus from '@lucide/svelte/icons/plus';
+    import PageHeader from '$lib/components/PageHeader.svelte';
+    import ListSkeleton from '$lib/components/ListSkeleton.svelte';
+    import ErrorState from '$lib/components/ErrorState.svelte';
+    import EmptyState from '$lib/components/EmptyState.svelte';
+    import StatusDot from '$lib/components/StatusDot.svelte';
+    import NewPaymentSheet from '$lib/components/admin/NewPaymentSheet.svelte';
+    import PaymentDetailSheet from '$lib/components/admin/PaymentDetailSheet.svelte';
+    import { get } from '$lib/api';
+    import { money, paymentState } from '$lib/format';
+    import { toast } from '$lib/toast.svelte.js';
 
-    import {
-        IconTrash,
-        IconFileInvoice,
-        IconCheck,
-        IconX,
-        IconQuestionMark,
-        IconMailForward,
-    } from '@tabler/icons-svelte';
+    let items = $state([]);
+    let next = $state(null);
+    let total = $state(null);
+    let loading = $state(true);
+    let loadingMore = $state(false);
+    let error = $state('');
 
-    let openNewPaymentModal = false;
-    let openDeletePaymentModal = false;
-    let openDetailsPaymentModal = false;
+    let newOpen = $state(false);
+    let detailOpen = $state(false);
+    let detailId = $state(null);
 
-    let dataPaymentModal = {};
-
-    let loadingPayments = true;
-    let loadingPayers = true;
-
-    let pagesinfo = {};
-
-    let payments = [];
-    let payers = {};
-
-    async function fetchData(url = 'admin/payments') {
-        loadingPayments = true;
-        const response = await axios.get(url, { withCredentials: true });
-
-        payments = response.data.data;
-        pagesinfo = response.data.links;
-        loadingPayments = false;
+    async function load() {
+        error = '';
+        try {
+            const res = await get('admin/payments');
+            items = res.data;
+            next = res.links?.next ?? null;
+            total = res.meta?.total ?? null;
+        } catch (e) {
+            error = e.message;
+        } finally {
+            loading = false;
+        }
     }
 
-    async function fetchPaymentData(id) {
-        const response = await axios.get(`admin/payments/${id}`, {
-            withCredentials: true,
-        });
-        dataPaymentModal = response.data.data;
-        openDetailsPaymentModal = true;
+    /** Po změně znovu načte všechny už zobrazené stránky. */
+    async function reload() {
+        const pages = Math.max(1, Math.ceil(items.length / 15));
+        try {
+            let res = await get('admin/payments');
+            let all = res.data;
+            for (let p = 2; p <= pages && res.links?.next; p++) {
+                res = await get(res.links.next);
+                all = all.concat(res.data);
+            }
+            items = all;
+            next = res.links?.next ?? null;
+            total = res.meta?.total ?? null;
+        } catch (e) {
+            toast.error(e.message);
+        }
     }
 
-    async function fetchPayers() {
-        const response = await axios.get('admin/payers', {
-            withCredentials: true,
-        });
-
-        payers = response.data.data;
-        openNewPaymentModal = true;
+    async function loadMore() {
+        if (!next) return;
+        loadingMore = true;
+        try {
+            const res = await get(next);
+            items = items.concat(res.data);
+            next = res.links?.next ?? null;
+        } catch (e) {
+            toast.error(e.message);
+        } finally {
+            loadingMore = false;
+        }
     }
 
-    import EditPayerModal from '$lib/components/modals/EditPayerModal.svelte';
-    import DeletePayerModal from '$lib/components/modals/DeletePayerModal.svelte';
-    import Cookies from 'js-cookie';
-    import { goto } from '$app/navigation';
-    import NewPayerModal from '$lib/components/modals/NewPayerModal.svelte';
-    import NewPayementModal from '$lib/components/modals/NewPayementModal.svelte';
-    import DeletePaymentModal from '$lib/components/modals/DeletePaymentModal.svelte';
-    import DetailsPaymentModal from '$lib/components/modals/DetailsPaymentModal.svelte';
+    function openDetail(id) {
+        detailId = id;
+        detailOpen = true;
+    }
+
+    onMount(load);
 </script>
 
-<Title title="Správa plateb" />
+<PageHeader title="Platby" subtitle={total != null ? `${total} celkem` : ''}>
+    {#snippet action()}
+        <button type="button" class="btn btn-primary" onclick={() => (newOpen = true)}>
+            <Plus size={18} strokeWidth={1.5} /> Nová
+        </button>
+    {/snippet}
+</PageHeader>
 
-<div class="p-4">
-    {#if loadingPayments}
-        <div class="mt-5 text-center">
-            <Spinner color="yellow" />
-        </div>
-    {:else}
-        <div class="pb-4 text-center">
-            <Button
-                class="duration-200"
-                color="yellow"
-                on:click={() => {
-                    payers = fetchPayers();
-                }}
-            >
-                Vytvořit platbu
-            </Button>
-        </div>
-
-        <Table shadow>
-            <TableHead>
-                <TableHeadCell>Název</TableHeadCell>
-                <TableHeadCell>Zaplaceno</TableHeadCell>
-                <TableHeadCell>Akce</TableHeadCell>
-            </TableHead>
-            <TableBody class="divide-y">
-                {#each payments as payment}
-                    <TableBodyRow>
-                        <TableBodyCell class="font-bold">
-                            <span>
-                                {payment.title}
-                            </span>
-                            {#if payment.description}
-                                <Tooltip>
-                                    {payment.description}
-                                </Tooltip>
-                            {/if}
-                        </TableBodyCell>
-                        <TableBodyCell>
-                            <div class="flex space-x-4">
-                                {#if payment.status.paid.records === payment.status.total.records}
-                                    <IconCheck
-                                        class="mr-1 rounded-md bg-green-200"
-                                    />
-                                {:else if payment.status.paid.records === 0}
-                                    <IconX class="mr-1 rounded-md bg-red-300" />
-                                {:else}
-                                    <IconQuestionMark
-                                        class="mr-1 rounded-md bg-orange-200"
-                                    />
-                                {/if}
-                                {new Intl.NumberFormat('cs-CZ', {
-                                    style: 'currency',
-                                    currency: 'CZK',
-                                    minimumFractionDigits: 0,
-                                }).format(payment.status.paid.amount)}
-                                z
-                                {new Intl.NumberFormat('cs-CZ', {
-                                    style: 'currency',
-                                    currency: 'CZK',
-                                    minimumFractionDigits: 0,
-                                }).format(payment.status.total.amount)}
-                            </div>
-                            <Tooltip
-                                placement="left"
-                                shadow="true"
-                                color={payment.status.paid.records ===
-                                payment.status.total.records
-                                    ? 'green'
-                                    : payment.status.paid.records === 0
-                                      ? 'red'
-                                      : 'yellow'}
-                            >
-                                {payment.status.paid.records} z {payment.status
-                                    .total.records}
-                            </Tooltip>
-                        </TableBodyCell>
-
-                        <TableBodyCell>
-                            <ButtonGroup>
-                                <Button
-                                    color="yellow"
-                                    on:click={() => {
-                                        dataPaymentModal = fetchPaymentData(
-                                            payment.id
-                                        );
-                                    }}
-                                >
-                                    <IconFileInvoice />
-                                </Button>
-                                <Button
-                                    color="red"
-                                    on:click={() => {
-                                        dataPaymentModal = payment;
-                                        openDeletePaymentModal = true;
-                                    }}
-                                >
-                                    <IconTrash />
-                                </Button>
-                            </ButtonGroup>
-                        </TableBodyCell>
-                    </TableBodyRow>
-                {/each}
-            </TableBody>
-        </Table>
-        <br />
-        <div class="text-center">
-            <Button
-                color="yellow"
-                on:click={previous}
-                disabled={!pagesinfo.prev}
-            >
-                <ArrowKeyLeft />
-            </Button>
-            <Button color="yellow" on:click={next} disabled={!pagesinfo.next}>
-                <ArrowKeyRight />
-            </Button>
-        </div>
+{#if loading}
+    <ListSkeleton />
+{:else if error}
+    <ErrorState message={error} onretry={load} />
+{:else if items.length === 0}
+    <EmptyState title="Zatím žádné platby" text="Vytvoř první platbu a rozděl ji mezi platiče.">
+        <button type="button" class="btn btn-primary" onclick={() => (newOpen = true)}>Nová platba</button>
+    </EmptyState>
+{:else}
+    <ul class="card list overflow-hidden" data-testid="payments-list">
+        {#each items as p (p.id)}
+            {@const state = paymentState(p.status)}
+            <li>
+                <button
+                    type="button"
+                    class="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-raised"
+                    onclick={() => openDetail(p.id)}
+                >
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate font-medium">{p.title}</p>
+                        <p class="mt-0.5 flex items-center gap-2 text-[13px] text-text-3">
+                            <StatusDot {state} />
+                            <span class="num">{p.status.paid.records} z {p.status.total.records} zaplaceno</span>
+                        </p>
+                    </div>
+                    <div class="shrink-0 text-right">
+                        <p class="num">{money(p.status.total.amount)}</p>
+                        {#if state !== 'paid' && state !== 'empty'}
+                            <p class="num mt-0.5 text-[13px] text-text-3">zbývá {money(p.status.unpaid.amount)}</p>
+                        {/if}
+                    </div>
+                </button>
+            </li>
+        {/each}
+    </ul>
+    {#if next}
+        <button type="button" class="btn btn-secondary mt-4 w-full" disabled={loadingMore} onclick={loadMore}>
+            {loadingMore ? 'Načítám…' : 'Načíst další'}
+        </button>
     {/if}
-</div>
+{/if}
 
-<DetailsPaymentModal
-    bind:open={openDetailsPaymentModal}
-    data={dataPaymentModal}
-    refresh={fetchData}
-    bind:loading={loadingPayers}
-/>
-<NewPayementModal
-    bind:open={openNewPaymentModal}
-    refresh={fetchData}
-    bind:loading={loadingPayers}
-/>
-<DeletePaymentModal
-    bind:open={openDeletePaymentModal}
-    data={dataPaymentModal}
-    refresh={fetchData}
-    bind:loading={loadingPayers}
-/>
+<NewPaymentSheet bind:open={newOpen} oncreated={reload} />
+<PaymentDetailSheet bind:open={detailOpen} paymentId={detailId} onchange={reload} />

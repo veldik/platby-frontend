@@ -1,13 +1,12 @@
 <script>
-    import Title from '$lib/components/title.svelte';
-    import { goto } from '$app/navigation';
-    import Cookies from 'js-cookie';
     import { onMount } from 'svelte';
+    import { goto } from '$app/navigation';
+    import { clearToken } from '$lib/api';
 
-    onMount(async () => {
-        Cookies.remove('token');
-        await goto('/');
+    onMount(() => {
+        clearToken();
+        goto('/', { replaceState: true });
     });
 </script>
 
-<Title title="Odhlášení" />
+<svelte:head><title>Odhlášení · platby</title></svelte:head>

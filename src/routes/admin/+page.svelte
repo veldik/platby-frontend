@@ -1,146 +1,89 @@
 <script>
-    import Title from '$lib/components/title.svelte';
-    import { Card, Listgroup, Spinner, Tooltip } from 'flowbite-svelte';
-    import axios from 'axios';
     import { onMount } from 'svelte';
-    import { declension } from '$lib/utils';
+    import ChevronRight from '@lucide/svelte/icons/chevron-right';
+    import PageHeader from '$lib/components/PageHeader.svelte';
+    import ErrorState from '$lib/components/ErrorState.svelte';
+    import { get } from '$lib/api';
+    import { resource } from '$lib/load.svelte.js';
+    import { money, plural } from '$lib/format';
 
-    let stats, data;
-    let loadingStats = true;
-    onMount(async () => {
-        const response = await axios.get('admin/stats', {
-            withCredentials: true,
-        });
+    const stats = resource(async () => (await get('admin/stats')).data);
+    onMount(stats.load);
 
-        if (response.status === 200) {
-            data = response.data.data;
-
-
-            stats = [
-                {
-                    title: 'Platby',
-                    description: 'Celkový počet plateb',
-                    value: data.payments,
-                    tooltip: `${data.total.records} ${declension(
-                        data.total.records,
-                        'platební záznam',
-                        'platební záznamy',
-                        'platebních záznamů'
-                    )}`,
-                },
-                {
-                    title: 'Platiči',
-                    description: 'Celkový počet platičů',
-                    value: data.payers,
-                },
-                {
-                    title:  'Zaplaceno',
-                    description: 'Celkem bylo zaplaceno',
-                    value: `${new Intl.NumberFormat('cs-CZ', {
-                        style: 'currency',
-                        currency: 'CZK',
-                        minimumFractionDigits: 0,
-                    }).format(data.paid.amount)}`,
-                    tooltip: `${data.paid.records} ${declension(
-                        data.paid.records,
-                        'platba',
-                        'platby',
-                        'plateb'
-                    )}`,
-                },
-                {
-                    title: 'Nezaplaceno',
-                    description: 'Celkem nebylo zaplaceno',
-                    value: `${new Intl.NumberFormat('cs-CZ', {
-                        style: 'currency',
-                        currency: 'CZK',
-                        minimumFractionDigits: 0,
-                    }).format(data.unpaid.amount)}`,
-                    tooltip: `${data.unpaid.records} ${declension(
-                        data.unpaid.records,
-                        'platba',
-                        'platby',
-                        'plateb'
-                    )}`,
-                },
-                {
-                    title: 'Uživatelé',
-                    description: 'Celkový počet uživatelů',
-                    value: data.users.total,
-                    tooltip: `${data.users.admins} ${declension(
-                        data.users.admins,
-                        'admin',
-                        'admini',
-                        'adminů'
-                    )} a ${data.users.users} ${declension(
-                        data.users.users,
-                        'platič',
-                        'platiči',
-                        'platičů'
-                    )}`,
-                },
-                {
-                    title: 'Kredity',
-                    description: 'Celkový počet kreditů',
-                    value: `${new Intl.NumberFormat('cs-CZ', {
-                        style: 'currency',
-                        currency: 'CZK',
-                        minimumFractionDigits: 0,
-                    }).format(data.credits.amount.total)}`,
-                    tooltip: `${data.credits.records.total} ${declension(
-                        data.credits.records.total,
-                        'pohyb',
-                        'pohyby',
-                        'pohybů'
-                    )}`,
-                },
-            ];
-        }
-
-        loadingStats = false;
-    });
+    const s = $derived(stats.data);
+    const paidShare = $derived(s && s.total.amount > 0 ? Math.round((s.paid.amount / s.total.amount) * 100) : 0);
 </script>
 
-<Title title="Administrace" />
+<PageHeader title="Přehled" />
 
-{#if loadingStats}
-    <div class="mt-5 text-center">
-        <Spinner color="yellow" />
-    </div>
-{:else}
-    <Card padding="xl" size="md" class="m-8">
-        <div class="mb-4 flex text-center">
-            <h5
-                class="text-xl font-bold leading-none text-gray-900 dark:text-white"
-            >
-                Statistiky
-            </h5>
-        </div>
-        <Listgroup items={stats} let:item class="border-0 dark:!bg-transparent">
-            <div class="flex items-center space-x-4">
-                <div class="min-w-0 flex-1">
-                    <p
-                        class="truncate text-sm font-medium text-gray-900 dark:text-white"
-                    >
-                        {item.title}
-                    </p>
-                    <p
-                        class="truncate text-sm text-gray-500 dark:text-gray-400"
-                    >
-                        {item.description}
-                    </p>
-                </div>
-                <div
-                    class="inline-flex items-center text-base font-semibold text-gray-900 dark:text-white"
-                >
-                    {item.value}
-                </div>
-                {#if item.tooltip}
-                    <Tooltip>
-                        {item.tooltip}
-                    </Tooltip>
-                {/if}
+{#if stats.loading && !s}
+    <div class="card h-[188px]" aria-busy="true" aria-label="Načítám"></div>
+{:else if stats.error && !s}
+    <ErrorState message={stats.error} onretry={stats.load} />
+{:else if s}
+    <section class="card p-5" aria-labelledby="unpaid-label">
+        <p id="unpaid-label" class="text-sm text-text-2">Čeká na zaplacení</p>
+        <p class="num mt-1 text-[32px] leading-[38px] font-medium tracking-[-0.01em]" data-testid="unpaid-total">
+            {money(s.unpaid.amount)}
+        </p>
+        <p class="mt-1 text-sm text-text-3">
+            {plural(s.unpaid.records, 'nezaplacený záznam', 'nezaplacené záznamy', 'nezaplacených záznamů')}
+        </p>
+
+        <div class="mt-5" role="img" aria-label="Zaplaceno {paidShare} % z celkové částky">
+            <div class="h-2 overflow-hidden rounded-[4px] bg-raised">
+                <div class="h-full rounded-[4px] bg-accent" style="width: {paidShare}%"></div>
             </div>
-        </Listgroup>
-    </Card>
+            <div class="num mt-2 flex justify-between text-[13px] text-text-3">
+                <span>Zaplaceno {money(s.paid.amount)}</span>
+                <span>z {money(s.total.amount)}</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="card list mt-4">
+        <a
+            href="/admin/payments"
+            class="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-raised"
+        >
+            <span class="flex-1">Platby</span>
+            <span class="num text-text-2">{s.payments}</span>
+            <ChevronRight size={16} strokeWidth={1.5} class="text-text-3" />
+        </a>
+        <a
+            href="/admin/payers"
+            class="flex min-h-14 items-center gap-3 px-4 py-3 transition-colors duration-150 hover:bg-raised"
+        >
+            <span class="flex-1">Platiči</span>
+            <span class="num text-text-2">{s.payers}</span>
+            <ChevronRight size={16} strokeWidth={1.5} class="text-text-3" />
+        </a>
+    </section>
+
+    <section class="card mt-4 px-4 py-2 text-[15px]">
+        <div class="leader py-2.5">
+            <span class="text-text-2">Platební záznamy</span>
+            <span class="num">{s.total.records}</span>
+        </div>
+        <div class="leader py-2.5">
+            <span class="text-text-2">Zaplacené záznamy</span>
+            <span class="num">{s.paid.records}</span>
+        </div>
+        <div class="leader py-2.5">
+            <span class="text-text-2">Kredity celkem</span>
+            <span class="num">{money(s.credits.amount.total)}</span>
+        </div>
+        <div class="leader py-2.5">
+            <span class="text-text-2">Pohyby kreditů</span>
+            <span class="num">{s.credits.records.total}</span>
+        </div>
+        <div class="leader py-2.5">
+            <span class="text-text-2">Uživatelé</span>
+            <span class="num">{s.users.total}</span>
+        </div>
+    </section>
+    <p class="mt-3 px-1 text-[13px] text-text-3">
+        {plural(s.users.admins, 'admin', 'admini', 'adminů')} a {plural(s.users.users, 'platič', 'platiči', 'platičů')} s
+        účtem
+    </p>
 {/if}

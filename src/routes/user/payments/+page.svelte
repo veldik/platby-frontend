@@ -1,146 +1,83 @@
 <script>
-    import Title from '$lib/components/title.svelte';
-    import {
-        Table,
-        TableBody,
-        TableBodyCell,
-        TableBodyRow,
-        TableHead,
-        TableHeadCell,
-        Button,
-        Spinner,
-        Tooltip,
-        ButtonGroup,
-        Popover,
-    } from 'flowbite-svelte';
-    import axios from 'axios';
-
     import { onMount } from 'svelte';
+    import ChevronRight from '@lucide/svelte/icons/chevron-right';
+    import PageHeader from '$lib/components/PageHeader.svelte';
+    import ListSkeleton from '$lib/components/ListSkeleton.svelte';
+    import ErrorState from '$lib/components/ErrorState.svelte';
+    import EmptyState from '$lib/components/EmptyState.svelte';
+    import StatusDot from '$lib/components/StatusDot.svelte';
+    import PaySheet from '$lib/components/user/PaySheet.svelte';
+    import { get } from '$lib/api';
+    import { resource } from '$lib/load.svelte.js';
+    import { date, money } from '$lib/format';
 
-    import { IconX } from '@tabler/icons-svelte';
-    import PayPaymentModal from '$lib/components/modals/PayPaymentModal.svelte';
-
-    onMount(async () => {
-        await fetchData();
+    const data = resource(async () => {
+        const [records, me] = await Promise.all([get('payer/payments'), get('payer')]);
+        return { records: records.data, credit: me.data.creditSum };
     });
+    onMount(data.load);
 
-    let loadingPayers = true;
-    let paymentRecords = [];
+    const unpaid = $derived(data.data?.records.filter((r) => !r.paidAt) ?? []);
+    const paid = $derived(data.data?.records.filter((r) => r.paidAt) ?? []);
 
-    let loadingQrCode = true;
-    let openPayPaymentModal = false;
-    let paydata = {
-        credits: 0,
-        payment: {
-            title: '',
-        },
-    };
-
-    async function fetchData() {
-        const response = await axios.get('payer/payments', {
-            withCredentials: true,
-        });
-
-        paymentRecords = response.data.data;
-        loadingPayers = false;
-    }
-
-    async function openPayModal(id) {
-        openPayPaymentModal = false;
-        // find by id
-        paymentRecords.filter((paymentRecord) => {
-            if (paymentRecord.id === id) {
-                paydata = paymentRecord;
-            }
-        });
-
-        const responseqrcode = await axios.get(
-            'payer/payment-record/' + id + '/qrcode',
-            {},
-            { withCredentials: true }
-        );
-        const repsonsepayer = await axios.get(
-            'payer',
-            {},
-            { withCredentials: true }
-        );
-
-        paydata.credits = repsonsepayer.data.data.creditSum;
-        paydata.paymentRecord = responseqrcode.data.data;
-
-        openPayPaymentModal = true;
-    }
+    let payOpen = $state(false);
+    let payRecord = $state(null);
 </script>
 
-<Title title="Správa plateb" />
+<PageHeader title="Platby" />
 
-<div class="p-4">
-    {#if loadingPayers}
-        <div class="mt-5 text-center">
-            <Spinner color="yellow" />
-        </div>
-    {:else}
-        <Table shadow>
-            <TableHead>
-                <TableHeadCell>Název</TableHeadCell>
-                <TableHeadCell>Částka</TableHeadCell>
-                <TableHeadCell>Zaplaceno</TableHeadCell>
-            </TableHead>
-            <TableBody class="divide-y">
-                {#each paymentRecords as paymentRecord}
-                    <TableBodyRow>
-                        <TableBodyCell class="font-bold">
-                            <span>
-                                {paymentRecord.payment.title}
-                            </span>
-                            {#if paymentRecord.payment.description}
-                                <Tooltip>
-                                    {paymentRecord.payment.description}
-                                </Tooltip>
-                            {/if}
-                        </TableBodyCell>
-                        <TableBodyCell>
-                            {new Intl.NumberFormat('cs-CZ', {
-                                style: 'currency',
-                                currency: 'CZK',
-                            }).format(paymentRecord.amount)}
-                        </TableBodyCell>
-                        <TableBodyCell>
-                            {#if paymentRecord.paidAt}
-                                <span>
-                                    {new Intl.DateTimeFormat('cs-CZ', {
-                                        year: 'numeric',
-                                        month: 'numeric',
-                                        day: 'numeric',
-                                    }).format(new Date(paymentRecord.paidAt))}
-                                </span>
-                                <Tooltip>
-                                    {new Intl.DateTimeFormat('cs-CZ', {
-                                        year: 'numeric',
-                                        month: 'numeric',
-                                        day: 'numeric',
-                                        hour: 'numeric',
-                                        minute: 'numeric',
-                                    }).format(new Date(paymentRecord.paidAt))}
-                                </Tooltip>
-                            {:else}
-                                <button
-                                    on:click={openPayModal(paymentRecord.id)}
-                                    id="pay"
-                                    class="rounded-md bg-amber-200 px-3 py-2 text-sm font-medium text-black duration-200 hover:bg-amber-300">
-                                    Zaplatit</button>
-                            {/if}
-                        </TableBodyCell>
-                    </TableBodyRow>
-                {/each}
-            </TableBody>
-        </Table>
+{#if data.loading && !data.data}
+    <ListSkeleton />
+{:else if data.error && !data.data}
+    <ErrorState message={data.error} onretry={data.load} />
+{:else if data.data && data.data.records.length === 0}
+    <EmptyState title="Zatím žádné platby" text="Až ti někdo přidá platbu, objeví se tady a přijde ti e-mail." />
+{:else if data.data}
+    {#if unpaid.length > 0}
+        <h2 class="mb-2 px-1 text-sm font-medium text-text-2">K zaplacení</h2>
+        <ul class="card list mb-8 overflow-hidden" data-testid="unpaid-list">
+            {#each unpaid as r (r.id)}
+                <li>
+                    <button
+                        type="button"
+                        class="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-150 hover:bg-raised"
+                        onclick={() => {
+                            payRecord = r;
+                            payOpen = true;
+                        }}
+                    >
+                        <div class="min-w-0 flex-1">
+                            <p class="truncate font-medium">{r.payment.title}</p>
+                            <p class="mt-0.5 flex items-center gap-2 text-[13px] text-text-3">
+                                <StatusDot state="unpaid" />
+                                {r.createdAt ? `Od ${date(r.createdAt)}` : 'Nezaplaceno'}
+                            </p>
+                        </div>
+                        <span class="num shrink-0 font-medium">{money(r.amount)}</span>
+                        <ChevronRight size={16} strokeWidth={1.5} class="shrink-0 text-text-3" />
+                    </button>
+                </li>
+            {/each}
+        </ul>
     {/if}
-</div>
 
-<PayPaymentModal
-    bind:open={openPayPaymentModal}
-    bind:loading={loadingQrCode}
-    refresh={fetchData}
-    {paydata}
-    on:close={() => (paydata = '')} />
+    {#if paid.length > 0}
+        <h2 class="mb-2 px-1 text-sm font-medium text-text-2">Zaplacené</h2>
+        <ul class="card list" data-testid="paid-list">
+            {#each paid as r (r.id)}
+                <li class="flex min-h-16 items-center gap-3 px-4 py-3">
+                    <div class="min-w-0 flex-1">
+                        <p class="truncate">{r.payment.title}</p>
+                        <p class="mt-0.5 flex items-center gap-2 text-[13px] text-text-3">
+                            <StatusDot state="paid" />
+                            {date(r.paidAt)}
+                        </p>
+                    </div>
+                    <span class="num shrink-0 text-text-2">{money(r.amount)}</span>
+                </li>
+            {/each}
+        </ul>
+    {/if}
+{/if}
+
+<PaySheet bind:open={payOpen} record={payRecord} credit={data.data?.credit ?? null} onpaid={data.refresh} />
