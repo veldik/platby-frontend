@@ -1,7 +1,7 @@
 <script>
     import Sheet from '../Sheet.svelte';
-    import { post, put } from '$lib/api';
-    import { toast } from '$lib/toast.svelte.js';
+    import { post, put } from '#lib/api';
+    import { toast } from '#lib/toast.svelte.js';
 
     /** @type {{ open: boolean, payer?: any, onsaved: () => void }} */
     let { open = $bindable(false), payer = null, onsaved } = $props();

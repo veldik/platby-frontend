@@ -1,8 +1,8 @@
 <script>
     import { page } from '$app/state';
-    import AuthLayout from '$lib/components/auth/AuthLayout.svelte';
-    import FormMessage from '$lib/components/auth/FormMessage.svelte';
-    import { api } from '$lib/api';
+    import AuthLayout from '#lib/components/auth/AuthLayout.svelte';
+    import FormMessage from '#lib/components/auth/FormMessage.svelte';
+    import { api } from '#lib/api';
 
     let password = $state('');
     let confirmation = $state('');

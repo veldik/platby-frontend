@@ -2,7 +2,7 @@
     import LayoutDashboard from '@lucide/svelte/icons/layout-dashboard';
     import Receipt from '@lucide/svelte/icons/receipt';
     import Wallet from '@lucide/svelte/icons/wallet';
-    import RoleGate from '$lib/components/RoleGate.svelte';
+    import RoleGate from '#lib/components/RoleGate.svelte';
 
     let { children } = $props();
 

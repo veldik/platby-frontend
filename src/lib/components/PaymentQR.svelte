@@ -1,6 +1,6 @@
 <script>
     import CopyButton from './CopyButton.svelte';
-    import { money } from '$lib/format';
+    import { money } from '#lib/format';
 
     /** @type {{ data: { qrcode: string, accountNumber?: string, variableSymbol?: string|number, specificSymbol?: string|number, amount?: number|string }, showAmount?: boolean }} */
     let { data, showAmount = true } = $props();

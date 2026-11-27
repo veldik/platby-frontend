@@ -5,9 +5,9 @@
     import Sheet from '../Sheet.svelte';
     import AmountInput from '../AmountInput.svelte';
     import ConfirmSheet from '../ConfirmSheet.svelte';
-    import { del, get, post } from '$lib/api';
-    import { dateTime, describeCron, money, parseAmount } from '$lib/format';
-    import { toast } from '$lib/toast.svelte.js';
+    import { del, get, post } from '#lib/api';
+    import { dateTime, describeCron, money, parseAmount } from '#lib/format';
+    import { toast } from '#lib/toast.svelte.js';
 
     let { open = $bindable(false), periodId, onchange } = $props();
 

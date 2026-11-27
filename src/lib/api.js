@@ -1,4 +1,4 @@
-import { env } from '$env/dynamic/public';
+import { PUBLIC_API_URL } from '$app/env/public';
 import { goto } from '$app/navigation';
 import Cookies from 'js-cookie';
 
@@ -34,7 +34,7 @@ export function clearToken() {
 }
 
 function url(path, query) {
-    const base = (env.PUBLIC_API_URL || '').replace(/\/+$/, '');
+    const base = PUBLIC_API_URL;
     const u = /^https?:\/\//.test(path) ? new URL(path) : new URL(`${base}/${path.replace(/^\/+/, '')}`);
     if (query) {
         for (const [k, v] of Object.entries(query)) {

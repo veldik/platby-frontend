@@ -7,9 +7,9 @@
     import ConfirmSheet from '../ConfirmSheet.svelte';
     import PayerFormSheet from './PayerFormSheet.svelte';
     import CreditFormSheet from './CreditFormSheet.svelte';
-    import { del, get } from '$lib/api';
-    import { date, money } from '$lib/format';
-    import { toast } from '$lib/toast.svelte.js';
+    import { del, get } from '#lib/api';
+    import { date, money } from '#lib/format';
+    import { toast } from '#lib/toast.svelte.js';
 
     /** @type {{ open: boolean, payer: any, onchange: () => void }} */
     let { open = $bindable(false), payer, onchange } = $props();

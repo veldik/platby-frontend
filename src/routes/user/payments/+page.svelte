@@ -1,15 +1,15 @@
 <script>
     import { onMount } from 'svelte';
     import ChevronRight from '@lucide/svelte/icons/chevron-right';
-    import PageHeader from '$lib/components/PageHeader.svelte';
-    import ListSkeleton from '$lib/components/ListSkeleton.svelte';
-    import ErrorState from '$lib/components/ErrorState.svelte';
-    import EmptyState from '$lib/components/EmptyState.svelte';
-    import StatusDot from '$lib/components/StatusDot.svelte';
-    import PaySheet from '$lib/components/user/PaySheet.svelte';
-    import { get } from '$lib/api';
-    import { resource } from '$lib/load.svelte.js';
-    import { date, money } from '$lib/format';
+    import PageHeader from '#lib/components/PageHeader.svelte';
+    import ListSkeleton from '#lib/components/ListSkeleton.svelte';
+    import ErrorState from '#lib/components/ErrorState.svelte';
+    import EmptyState from '#lib/components/EmptyState.svelte';
+    import StatusDot from '#lib/components/StatusDot.svelte';
+    import PaySheet from '#lib/components/user/PaySheet.svelte';
+    import { get } from '#lib/api';
+    import { resource } from '#lib/load.svelte.js';
+    import { date, money } from '#lib/format';
 
     const data = resource(async () => {
         const [records, me] = await Promise.all([get('payer/payments'), get('payer')]);

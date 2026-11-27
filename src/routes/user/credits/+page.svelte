@@ -1,15 +1,15 @@
 <script>
     import { onMount } from 'svelte';
     import Plus from '@lucide/svelte/icons/plus';
-    import PageHeader from '$lib/components/PageHeader.svelte';
-    import ListSkeleton from '$lib/components/ListSkeleton.svelte';
-    import ErrorState from '$lib/components/ErrorState.svelte';
-    import Sheet from '$lib/components/Sheet.svelte';
-    import PaymentQR from '$lib/components/PaymentQR.svelte';
-    import AmountInput from '$lib/components/AmountInput.svelte';
-    import { get } from '$lib/api';
-    import { resource } from '$lib/load.svelte.js';
-    import { date, money, parseAmount } from '$lib/format';
+    import PageHeader from '#lib/components/PageHeader.svelte';
+    import ListSkeleton from '#lib/components/ListSkeleton.svelte';
+    import ErrorState from '#lib/components/ErrorState.svelte';
+    import Sheet from '#lib/components/Sheet.svelte';
+    import PaymentQR from '#lib/components/PaymentQR.svelte';
+    import AmountInput from '#lib/components/AmountInput.svelte';
+    import { get } from '#lib/api';
+    import { resource } from '#lib/load.svelte.js';
+    import { date, money, parseAmount } from '#lib/format';
 
     const data = resource(async () => {
         const [credits, me] = await Promise.all([get('payer/credits'), get('payer')]);

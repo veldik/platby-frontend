@@ -1,10 +1,10 @@
 <script>
     import { onMount } from 'svelte';
     import { goto } from '$app/navigation';
-    import AuthLayout from '$lib/components/auth/AuthLayout.svelte';
-    import FormMessage from '$lib/components/auth/FormMessage.svelte';
-    import { api, setToken } from '$lib/api';
-    import { homeFor, redirectIfSignedIn } from '$lib/session';
+    import AuthLayout from '#lib/components/auth/AuthLayout.svelte';
+    import FormMessage from '#lib/components/auth/FormMessage.svelte';
+    import { api, setToken } from '#lib/api';
+    import { homeFor, redirectIfSignedIn } from '#lib/session';
 
     let email = $state('');
     let password = $state('');

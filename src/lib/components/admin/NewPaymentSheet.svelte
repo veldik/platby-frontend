@@ -2,10 +2,10 @@
     import { untrack } from 'svelte';
     import Sheet from '../Sheet.svelte';
     import PayerSplit from '../PayerSplit.svelte';
-    import { get, post } from '$lib/api';
-    import { newSplit, splitRows } from '$lib/split';
-    import { toast } from '$lib/toast.svelte.js';
-    import { plural } from '$lib/format';
+    import { get, post } from '#lib/api';
+    import { newSplit, splitRows } from '#lib/split';
+    import { toast } from '#lib/toast.svelte.js';
+    import { plural } from '#lib/format';
 
     let { open = $bindable(false), oncreated } = $props();
 

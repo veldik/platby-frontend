@@ -1,6 +1,6 @@
 <script>
     import { onMount } from 'svelte';
-    import { requireRole } from '$lib/session';
+    import { requireRole } from '#lib/session';
     import AppShell from './AppShell.svelte';
     import ErrorState from './ErrorState.svelte';
     import Logo from './Logo.svelte';

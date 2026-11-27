@@ -6,9 +6,9 @@
     import StatusDot from '../StatusDot.svelte';
     import PaymentQR from '../PaymentQR.svelte';
     import ConfirmSheet from '../ConfirmSheet.svelte';
-    import { del, get, post } from '$lib/api';
-    import { dateTime, money } from '$lib/format';
-    import { toast } from '$lib/toast.svelte.js';
+    import { del, get, post } from '#lib/api';
+    import { dateTime, money } from '#lib/format';
+    import { toast } from '#lib/toast.svelte.js';
 
     /** @type {{ open: boolean, paymentId: number | null, onchange: () => void }} */
     let { open = $bindable(false), paymentId, onchange } = $props();

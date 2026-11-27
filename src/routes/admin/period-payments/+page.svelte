@@ -1,15 +1,15 @@
 <script>
     import { onMount } from 'svelte';
     import Plus from '@lucide/svelte/icons/plus';
-    import PageHeader from '$lib/components/PageHeader.svelte';
-    import ListSkeleton from '$lib/components/ListSkeleton.svelte';
-    import ErrorState from '$lib/components/ErrorState.svelte';
-    import EmptyState from '$lib/components/EmptyState.svelte';
-    import NewPeriodPaymentSheet from '$lib/components/admin/NewPeriodPaymentSheet.svelte';
-    import PeriodPaymentDetailSheet from '$lib/components/admin/PeriodPaymentDetailSheet.svelte';
-    import { get } from '$lib/api';
-    import { resource } from '$lib/load.svelte.js';
-    import { dateTime, describeCron, relative } from '$lib/format';
+    import PageHeader from '#lib/components/PageHeader.svelte';
+    import ListSkeleton from '#lib/components/ListSkeleton.svelte';
+    import ErrorState from '#lib/components/ErrorState.svelte';
+    import EmptyState from '#lib/components/EmptyState.svelte';
+    import NewPeriodPaymentSheet from '#lib/components/admin/NewPeriodPaymentSheet.svelte';
+    import PeriodPaymentDetailSheet from '#lib/components/admin/PeriodPaymentDetailSheet.svelte';
+    import { get } from '#lib/api';
+    import { resource } from '#lib/load.svelte.js';
+    import { dateTime, describeCron, relative } from '#lib/format';
 
     const list = resource(async () => (await get('admin/period-payments')).data);
     onMount(list.load);

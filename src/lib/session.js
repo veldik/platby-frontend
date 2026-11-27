@@ -1,5 +1,5 @@
 import { goto } from '$app/navigation';
-import { get, getToken } from '$lib/api';
+import { get, getToken } from '#lib/api';
 
 export function homeFor(role) {
     return role === 'admin' ? '/admin' : '/user';

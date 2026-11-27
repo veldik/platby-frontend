@@ -3,7 +3,7 @@
     import Receipt from '@lucide/svelte/icons/receipt';
     import Users from '@lucide/svelte/icons/users';
     import Repeat from '@lucide/svelte/icons/repeat';
-    import RoleGate from '$lib/components/RoleGate.svelte';
+    import RoleGate from '#lib/components/RoleGate.svelte';
 
     let { children } = $props();
 

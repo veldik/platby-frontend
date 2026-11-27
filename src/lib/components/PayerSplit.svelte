@@ -2,10 +2,10 @@
     import Check from '@lucide/svelte/icons/check';
     import Search from '@lucide/svelte/icons/search';
     import AmountInput from './AmountInput.svelte';
-    import { money } from '$lib/format';
-    import { amountFor, selectedCount, shareOf, splitRows } from '$lib/split';
+    import { money } from '#lib/format';
+    import { amountFor, selectedCount, shareOf, splitRows } from '#lib/split';
 
-    /** @type {{ payers: any[], split: ReturnType<typeof import('$lib/split').newSplit> }} */
+    /** @type {{ payers: any[], split: ReturnType<typeof import('#lib/split').newSplit> }} */
     let { payers, split } = $props();
 
     let query = $state('');

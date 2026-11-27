@@ -3,6 +3,10 @@
     "version": "2.0.0",
     "private": true,
     "type": "module",
+    "imports": {
+        "#lib": "./src/lib",
+        "#lib/*": "./src/lib/*"
+    },
     "scripts": {
         "dev": "vite dev --host",
         "build": "vite build",
@@ -19,8 +23,8 @@
         "@fontsource-variable/jetbrains-mono": "^5.3.0",
         "@lucide/svelte": "^1.81.0",
         "@playwright/test": "^1.65.1",
-        "@sveltejs/adapter-node": "^5.5.8",
-        "@sveltejs/kit": "^2.70.4",
+        "@sveltejs/adapter-node": "^6.0.6",
+        "@sveltejs/kit": "^3.4.1",
         "@sveltejs/vite-plugin-svelte": "^7.3.2",
         "@tailwindcss/vite": "^4.3.5",
         "js-cookie": "^3.0.8",
@@ -30,8 +34,11 @@
         "svelte": "^5.59.2",
         "svelte-check": "^4.7.8",
         "tailwindcss": "^4.3.5",
-        "typescript": "^5.9.3",
+        "typescript": "^6.0.3",
         "vite": "^8.4.0",
         "vitest": "^5.1.2"
+    },
+    "engines": {
+        "node": ">=22.17"
     }
 }

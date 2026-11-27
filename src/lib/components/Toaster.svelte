@@ -1,7 +1,7 @@
 <script>
     import Check from '@lucide/svelte/icons/check';
     import CircleAlert from '@lucide/svelte/icons/circle-alert';
-    import { toasts, dismiss } from '$lib/toast.svelte.js';
+    import { toasts, dismiss } from '#lib/toast.svelte.js';
 </script>
 
 <div class="toaster" aria-live="polite">

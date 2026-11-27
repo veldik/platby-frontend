@@ -5,7 +5,7 @@ Backend je v repozitáři [platby](https://github.com/veldik/platby).
 
 ## Nasazení
 
-Frontend běží jako Node aplikace (SvelteKit + `@sveltejs/adapter-node`).
+Frontend běží jako Node aplikace (SvelteKit 3 + `@sveltejs/adapter-node`), potřebuje Node 22.17 nebo novější.
 Build: `npm ci && npm run build`, spuštění: `npm start` (`node build`),
 server poslouchá na `0.0.0.0` a portu z `PORT` (výchozí `3000`).
 
@@ -13,7 +13,7 @@ server poslouchá na `0.0.0.0` a portu z `PORT` (výchozí `3000`).
 
 | proměnná        | hodnota                        | popis                                               |
 | --------------- | ------------------------------ | --------------------------------------------------- |
-| PUBLIC_API_URL  | https://api.platby.thevelda.eu | adresa API — čte se za běhu (`$env/dynamic/public`) |
+| PUBLIC_API_URL  | https://api.platby.thevelda.eu | adresa API — čte se za běhu, deklarace v `src/env.js` |
 | PROTOCOL_HEADER | x-forwarded-proto              | důvěra reverzní proxy (HTTPS)                       |
 | HOST_HEADER     | x-forwarded-host               | důvěra reverzní proxy (hostname)                    |
 

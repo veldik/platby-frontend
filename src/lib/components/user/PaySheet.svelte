@@ -2,9 +2,9 @@
     import { untrack } from 'svelte';
     import Sheet from '../Sheet.svelte';
     import PaymentQR from '../PaymentQR.svelte';
-    import { get, post } from '$lib/api';
-    import { money } from '$lib/format';
-    import { toast } from '$lib/toast.svelte.js';
+    import { get, post } from '#lib/api';
+    import { money } from '#lib/format';
+    import { toast } from '#lib/toast.svelte.js';
 
     /** @type {{ open: boolean, record: any, credit: number | null, onpaid: () => void }} */
     let { open = $bindable(false), record, credit, onpaid } = $props();

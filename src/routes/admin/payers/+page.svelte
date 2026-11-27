@@ -2,16 +2,16 @@
     import { onMount } from 'svelte';
     import Plus from '@lucide/svelte/icons/plus';
     import Search from '@lucide/svelte/icons/search';
-    import PageHeader from '$lib/components/PageHeader.svelte';
-    import ListSkeleton from '$lib/components/ListSkeleton.svelte';
-    import ErrorState from '$lib/components/ErrorState.svelte';
-    import EmptyState from '$lib/components/EmptyState.svelte';
-    import StatusDot from '$lib/components/StatusDot.svelte';
-    import PayerFormSheet from '$lib/components/admin/PayerFormSheet.svelte';
-    import PayerDetailSheet from '$lib/components/admin/PayerDetailSheet.svelte';
-    import { get } from '$lib/api';
-    import { resource } from '$lib/load.svelte.js';
-    import { money, paymentState, plural } from '$lib/format';
+    import PageHeader from '#lib/components/PageHeader.svelte';
+    import ListSkeleton from '#lib/components/ListSkeleton.svelte';
+    import ErrorState from '#lib/components/ErrorState.svelte';
+    import EmptyState from '#lib/components/EmptyState.svelte';
+    import StatusDot from '#lib/components/StatusDot.svelte';
+    import PayerFormSheet from '#lib/components/admin/PayerFormSheet.svelte';
+    import PayerDetailSheet from '#lib/components/admin/PayerDetailSheet.svelte';
+    import { get } from '#lib/api';
+    import { resource } from '#lib/load.svelte.js';
+    import { money, paymentState, plural } from '#lib/format';
 
     const payers = resource(async () => (await get('admin/payers')).data);
     onMount(payers.load);

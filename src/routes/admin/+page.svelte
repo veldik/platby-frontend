@@ -1,11 +1,11 @@
 <script>
     import { onMount } from 'svelte';
     import ChevronRight from '@lucide/svelte/icons/chevron-right';
-    import PageHeader from '$lib/components/PageHeader.svelte';
-    import ErrorState from '$lib/components/ErrorState.svelte';
-    import { get } from '$lib/api';
-    import { resource } from '$lib/load.svelte.js';
-    import { money, plural } from '$lib/format';
+    import PageHeader from '#lib/components/PageHeader.svelte';
+    import ErrorState from '#lib/components/ErrorState.svelte';
+    import { get } from '#lib/api';
+    import { resource } from '#lib/load.svelte.js';
+    import { money, plural } from '#lib/format';
 
     const stats = resource(async () => (await get('admin/stats')).data);
     onMount(stats.load);

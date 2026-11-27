@@ -1,9 +1,9 @@
 <script>
     import { onMount } from 'svelte';
-    import AuthLayout from '$lib/components/auth/AuthLayout.svelte';
-    import FormMessage from '$lib/components/auth/FormMessage.svelte';
-    import { api } from '$lib/api';
-    import { redirectIfSignedIn } from '$lib/session';
+    import AuthLayout from '#lib/components/auth/AuthLayout.svelte';
+    import FormMessage from '#lib/components/auth/FormMessage.svelte';
+    import { api } from '#lib/api';
+    import { redirectIfSignedIn } from '#lib/session';
 
     let email = $state('');
     let error = $state('');

@@ -1,16 +1,16 @@
 <script>
     import { onMount } from 'svelte';
     import Plus from '@lucide/svelte/icons/plus';
-    import PageHeader from '$lib/components/PageHeader.svelte';
-    import ListSkeleton from '$lib/components/ListSkeleton.svelte';
-    import ErrorState from '$lib/components/ErrorState.svelte';
-    import EmptyState from '$lib/components/EmptyState.svelte';
-    import StatusDot from '$lib/components/StatusDot.svelte';
-    import NewPaymentSheet from '$lib/components/admin/NewPaymentSheet.svelte';
-    import PaymentDetailSheet from '$lib/components/admin/PaymentDetailSheet.svelte';
-    import { get } from '$lib/api';
-    import { money, paymentState } from '$lib/format';
-    import { toast } from '$lib/toast.svelte.js';
+    import PageHeader from '#lib/components/PageHeader.svelte';
+    import ListSkeleton from '#lib/components/ListSkeleton.svelte';
+    import ErrorState from '#lib/components/ErrorState.svelte';
+    import EmptyState from '#lib/components/EmptyState.svelte';
+    import StatusDot from '#lib/components/StatusDot.svelte';
+    import NewPaymentSheet from '#lib/components/admin/NewPaymentSheet.svelte';
+    import PaymentDetailSheet from '#lib/components/admin/PaymentDetailSheet.svelte';
+    import { get } from '#lib/api';
+    import { money, paymentState } from '#lib/format';
+    import { toast } from '#lib/toast.svelte.js';
 
     let items = $state([]);
     let next = $state(null);
