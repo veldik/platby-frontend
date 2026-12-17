@@ -9,7 +9,7 @@
     import AmountInput from '#lib/components/AmountInput.svelte';
     import { get } from '#lib/api';
     import { resource } from '#lib/load.svelte.js';
-    import { date, money, parseAmount } from '#lib/format';
+    import { date, money, parseSum } from '#lib/format';
 
     const data = resource(async () => {
         const [credits, me] = await Promise.all([get('payer/credits'), get('payer')]);
@@ -42,7 +42,7 @@
 
     function onAmount() {
         clearTimeout(qrTimer);
-        const value = parseAmount(topUpAmount);
+        const value = parseSum(topUpAmount);
         qrTimer = setTimeout(() => loadQr(value != null && value > 0 ? value : null), 400);
     }
 </script>

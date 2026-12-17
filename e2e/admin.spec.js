@@ -70,6 +70,34 @@ test('create payment splits the total and allows a manual amount', async ({ page
     await expect(page.locator('dialog[open]')).toHaveCount(0);
 });
 
+test('amounts for a payer can be added up', async ({ page, db }) => {
+    await page.goto('/admin/payments');
+    await page.getByRole('button', { name: 'Nová' }).click();
+    const s = sheet(page);
+    await s.getByLabel('Název').fill('Večeře');
+    await s.getByText('Eva Černá').click();
+    const amount = s.getByLabel('Částka pro Eva Černá');
+    await amount.click();
+    await amount.pressSequentially('120');
+    await s.getByRole('button', { name: 'Přičíst další částku' }).click();
+    await expect(amount).toBeFocused();
+    await amount.pressSequentially('45,50');
+    await expect(amount).toHaveValue('120+45,50');
+    await expect(s.getByText(/^= 165,50/)).toBeVisible();
+    // rozšířené pole nesmí roztáhnout seznam mimo panel
+    await page.setViewportSize({ width: 360, height: 740 });
+    const total = await s.locator('#split-total').boundingBox();
+    const list = await s.locator('fieldset').boundingBox();
+    expect(list.width).toBeLessThanOrEqual(total.width + 1);
+
+    await amount.blur();
+    await expect(amount).toHaveValue('165,50');
+    await page.getByRole('button', { name: 'Vytvořit platbu' }).click();
+    await expect(page.getByText(/Platba vytvořena/)).toBeVisible();
+    const call = db.calls.find((c) => c.method === 'POST' && c.path === 'admin/payments');
+    expect(call.body.payers).toEqual([{ id: 4, amount: 165.5 }]);
+});
+
 test('create payment button stays disabled without payers', async ({ page, db }) => {
     await page.goto('/admin/payments');
     await page.getByRole('button', { name: 'Nová' }).click();

@@ -2,7 +2,7 @@
     import Check from '@lucide/svelte/icons/check';
     import Search from '@lucide/svelte/icons/search';
     import AmountInput from './AmountInput.svelte';
-    import { money } from '#lib/format';
+    import { isSum, money, parseSum } from '#lib/format';
     import { amountFor, selectedCount, shareOf, splitRows } from '#lib/split';
 
     /** @type {{ payers: any[], split: ReturnType<typeof import('#lib/split').newSplit> }} */
@@ -54,7 +54,7 @@
         </p>
     </div>
 
-    <fieldset>
+    <fieldset class="min-w-0">
         <div class="mb-2 flex items-baseline justify-between">
             <legend class="label mb-0">Platiči</legend>
             <span class="num text-[13px] text-text-3">Vybráno {count}</span>
@@ -78,6 +78,8 @@
         <div class="list rounded-xl border border-line">
             {#each filtered as payer (payer.id)}
                 {@const on = !!split.selected[payer.id]}
+                {@const amount = amountFor(split, payer.id)}
+                {@const sum = isSum(amount) ? parseSum(amount) : null}
                 <div class="flex min-h-[52px] items-center gap-3 px-3">
                     <label class="relative flex min-h-[52px] min-w-0 flex-1 items-center gap-3">
                         <input type="checkbox" class="peer sr-only" checked={on} onchange={() => toggle(payer.id)} />
@@ -86,13 +88,21 @@
                         >
                             {#if on}<Check size={14} strokeWidth={2} />{/if}
                         </span>
-                        <span class="truncate">{payer.firstName} {payer.lastName}</span>
+                        <span class="min-w-0">
+                            <span class="block truncate">{payer.firstName} {payer.lastName}</span>
+                            {#if sum != null}
+                                <span class="num block truncate text-[13px] leading-4 text-text-2" aria-live="polite">
+                                    = {money(sum)}
+                                </span>
+                            {/if}
+                        </span>
                     </label>
                     {#if on}
                         <AmountInput
-                            class="w-[120px] shrink-0"
+                            class="w-[120px] shrink-0 focus-within:w-[184px]"
+                            showSum={false}
                             label="Částka pro {payer.firstName} {payer.lastName}"
-                            value={amountFor(split, payer.id)}
+                            value={amount}
                             oninput={(e) => setAmount(payer.id, e.currentTarget.value)}
                         />
                     {/if}

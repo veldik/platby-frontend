@@ -2,7 +2,7 @@
     import Sheet from '../Sheet.svelte';
     import AmountInput from '../AmountInput.svelte';
     import { post } from '#lib/api';
-    import { money, parseAmount } from '#lib/format';
+    import { money, parseSum } from '#lib/format';
     import { toast } from '#lib/toast.svelte.js';
 
     let { open = $bindable(false), payer, onsaved } = $props();
@@ -21,7 +21,7 @@
         }
     });
 
-    const value = $derived(parseAmount(amount));
+    const value = $derived(parseSum(amount));
     const canSubmit = $derived(value != null && value > 0 && description.trim() !== '' && !busy);
 
     async function submit(event) {

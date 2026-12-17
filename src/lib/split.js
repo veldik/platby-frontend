@@ -1,4 +1,4 @@
-import { parseAmount, splitAmount } from './format.js';
+import { parseSum, splitAmount } from './format.js';
 
 /** Výchozí stav dělení částky mezi platiče. */
 export function newSplit() {
@@ -35,7 +35,7 @@ export function splitRows(split) {
     const rows = [];
     let valid = selectedCount(split) > 0;
     for (const id of Object.keys(split.selected)) {
-        const amount = parseAmount(amountFor(split, id));
+        const amount = parseSum(amountFor(split, id));
         if (amount == null || amount <= 0) valid = false;
         rows.push({ id: Number(id), amount: amount ?? 0 });
     }

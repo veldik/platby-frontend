@@ -3,7 +3,9 @@ import {
     declension,
     describeCron,
     money,
+    isSum,
     parseAmount,
+    parseSum,
     paymentState,
     plural,
     relative,
@@ -73,6 +75,25 @@ describe('describeCron', () => {
         expect(describeCron('0 10 1 1 *')).toBeNull();
         expect(describeCron('nonsense')).toBeNull();
         expect(describeCron(null)).toBeNull();
+    });
+});
+
+describe('parseSum', () => {
+    it('adds amounts, including decimal commas and units', () => {
+        expect(parseSum('120+45,50+30')).toBe(195.5);
+        expect(parseSum('1 000 Kč + 250')).toBe(1250);
+        expect(parseSum('0,1+0,2')).toBe(0.3);
+    });
+    it('tolerates an unfinished plus while typing', () => {
+        expect(parseSum('120+')).toBe(120);
+        expect(parseSum('120++30')).toBe(150);
+        expect(parseSum('+')).toBeNull();
+    });
+    it('rejects invalid parts and leaves plain amounts alone', () => {
+        expect(parseSum('120+abc')).toBeNull();
+        expect(parseSum('12,5')).toBe(12.5);
+        expect(parseSum('')).toBeNull();
+        expect(isSum('12,5')).toBe(false);
     });
 });
 

@@ -39,6 +39,16 @@ describe('split', () => {
         expect(splitRows(s).rows[0]).toEqual({ id: 1, amount: 120.5 });
     });
 
+    it('sums amounts in the total and per payer', () => {
+        const s = newSplit();
+        s.total = '500+400';
+        s.selected = { 1: { amount: '120+45,50', edited: true }, 2: { amount: '', edited: false } };
+        expect(splitRows(s).rows).toEqual([
+            { id: 1, amount: 165.5 },
+            { id: 2, amount: 300 },
+        ]);
+    });
+
     it('is invalid with no payers or missing amounts', () => {
         const s = newSplit();
         expect(splitRows(s).valid).toBe(false);

@@ -36,6 +36,29 @@ export function parseAmount(input) {
     return Number.isFinite(n) ? n : null;
 }
 
+/** Je v poli součet ("120+45,50")? */
+export function isSum(input) {
+    return typeof input === 'string' && input.includes('+');
+}
+
+/**
+ * Jako parseAmount, ale umí i sčítání: "120+45,50+30" → 195.5.
+ * Nedopsané plus na konci nebo mezi čísly se přeskočí, aby součet
+ * fungoval už během psaní. Vrací null, když některý sčítanec není číslo.
+ */
+export function parseSum(input) {
+    if (!isSum(input)) return parseAmount(input);
+    const parts = input.split('+').filter((p) => p.trim() !== '');
+    if (parts.length === 0) return null;
+    let sum = 0;
+    for (const part of parts) {
+        const n = parseAmount(part);
+        if (n == null) return null;
+        sum += n;
+    }
+    return Math.round(sum * 100) / 100;
+}
+
 /** Česká deklinace podle počtu: 1 platba, 2–4 platby, 5+ plateb. */
 export function declension(count, one, few, many) {
     const n = Math.abs(Number(count));
@@ -139,7 +162,7 @@ export function describeCron(expression) {
  * stejně jako původní formulář.
  */
 export function splitAmount(total, people) {
-    const t = parseAmount(total);
+    const t = parseSum(total);
     if (t == null || t <= 0 || !people) return null;
     return Math.ceil(t / people);
 }

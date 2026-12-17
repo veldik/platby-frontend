@@ -6,7 +6,7 @@
     import AmountInput from '../AmountInput.svelte';
     import ConfirmSheet from '../ConfirmSheet.svelte';
     import { del, get, post } from '#lib/api';
-    import { dateTime, describeCron, money, parseAmount } from '#lib/format';
+    import { dateTime, describeCron, money, parseSum } from '#lib/format';
     import { toast } from '#lib/toast.svelte.js';
 
     let { open = $bindable(false), periodId, onchange } = $props();
@@ -24,7 +24,7 @@
     let deleteOpen = $state(false);
 
     const available = $derived(allPayers.filter((p) => !pp?.periodPayers.some((x) => x.payer.id === p.id)));
-    const addValue = $derived(parseAmount(addAmount));
+    const addValue = $derived(parseSum(addAmount));
 
     $effect(() => {
         if (open && periodId != null) {
